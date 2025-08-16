@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Diario Emocional — RePiensa</title>
+<style>
+  :root{
+    --bg:#0f1222; --card:#171a2b; --muted:#8b90a7; --text:#eef1ff; --acc:#ff6aa0; --acc2:#7dd3fc;
+    --ok:#22c55e; --warn:#fbbf24; --bad:#ef4444; --chip:#232742;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;color:var(--text);background:linear-gradient(180deg,#0d1020 0%, #0f1222 100%) fixed;}
+  a{color:var(--acc)}
+  .wrap{max-width:1100px;margin:24px auto;padding:0 16px}
+  header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .title{display:flex;gap:12px;align-items:center}
+  .logo{width:40px;height:40px;border-radius:12px;background:
+    radial-gradient(35% 45% at 30% 35%, #ffd1e1, transparent 60%),
+    radial-gradient(35% 45% at 70% 35%, #ffd1e1, transparent 60%),
+    radial-gradient(50% 60% at 50% 70%, #ff8fb8, transparent 60%),
+    linear-gradient(145deg, #ff6aa0, #7c3aed);
+    box-shadow:0 6px 20px #0006}
+  .badge{font-size:12px;padding:4px 8px;border-radius:999px;background:linear-gradient(90deg,#1f2547,#191f3b);color:#cdd2ee;border:1px solid #2a3157}
+  .grid{display:grid;gap:16px}
+  @media(min-width:900px){.grid{grid-template-columns:1.1fr .9fr}}
+  .card{background:linear-gradient(180deg, #171a2b, #14172a);border:1px solid #252a4b;border-radius:16px;padding:16px;box-shadow:0 10px 30px #0006}
+  .card h2{margin:0 0 12px;font-size:18px;font-weight:700;letter-spacing:.2px}
+  .row{display:grid;gap:12px;margin-bottom:12px}
+  @media(min-width:700px){.row{grid-template-columns:repeat(2,1fr)}}
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+  input,select,textarea{width:100%;background:#0f1327;color:var(--text);border:1px solid #273055;border-radius:12px;padding:10px 12px;outline:none}
+  input[type="range"]{padding:0;height:36px}
+  textarea{min-height:90px;resize:vertical}
+  .mood{display:flex;gap:8px;flex-wrap:wrap}
+  .mood input{display:none}
+  .mood label{cursor:pointer;border:1px solid #2a3157;background:#151935;padding:8px 10px;border-radius:12px}
+  .mood input:checked + label{border-color:var(--acc);box-shadow:0 0 0 2px #ff6aa044 inset}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:var(--chip);border:1px solid #2a3157;border-radius:999px;padding:6px 10px;font-size:12px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button{cursor:pointer;border:none;border-radius:12px;padding:10px 14px;font-weight:600}
+  .primary{background:linear-gradient(90deg,#ff6aa0,#a855f7);color:white}
+  .ghost{background:#0f1327;color:#e6e8ff;border:1px solid #2a3157}
+  .danger{background:#2a1020;color:#ffd6e7;border:1px solid #4f1e3c}
+  .list{display:grid;gap:12px}
+  .item{background:linear-gradient(180deg,#14182b,#12162a);border:1px solid #242a4a;border-radius:14px;padding:12px;display:grid;gap:8px}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .tag{font-size:11px;background:#121735;border:1px solid #273055;border-radius:999px;padding:4px 8px;color:#cdd2ee}
+  .urge{font-weight:700}
+  .spent.yes{color:var(--bad)} .spent.no{color:var(--ok)}
+  .tools{display:flex;gap:8px;flex-wrap:wrap}
+  .muted{color:var(--muted)}
+  .stats{display:grid;gap:12px}
+  @media(min-width:600px){.stats{grid-template-columns:repeat(3,1fr)}}
+  .stat{background:linear-gradient(180deg,#151939,#121530);border:1px solid #272c54;border-radius:14px;padding:14px}
+  .stat .big{font-size:24px;font-weight:800}
+  canvas{width:100%;height:220px;background:#0f1327;border:1px solid #273055;border-radius:12px}
+  .filters{display:grid;gap:12px}
+  @media(min-width:900px){.filters{grid-template-columns:repeat(4,1fr)}}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .divider{height:1px;background:#242a4a;margin:8px 0}
+  .hint{font-size:12px;color:#aab0cc}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <div style="font-weight:800;font-size:20px;letter-spacing:.2px">RePiensa · Diario Emocional</div>
+          <div class="hint">Registra emociones, detonares e impulsos de compra. Datos solo en tu navegador.</div>
+        </div>
+      </div>
+      <div class="badge">v1.0 • Local</div>
+    </header>
+
+    <div class="grid">
+      <!-- Formulario -->
+      <section class="card" aria-labelledby="formTitle">
+        <h2 id="formTitle">Nueva entrada</h2>
+        <form id="entryForm">
+          <div class="row">
+            <div>
+              <label for="date">Fecha y hora</label>
+              <input type="datetime-local" id="date" required />
+            </div>
+            <div>
+              <label for="emotion">Emoción principal</label>
+              <select id="emotion" required>
+                <option value="">Selecciona…</option>
+                <option>Ansiedad</option><option>Estrés</option><option>Tristeza</option>
+                <option>Aburrimiento</option><option>Enojo</option><option>Alegría</option>
+                <option>Culpa</option><option>Soledad</option><option>Frustración</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label>Estado de ánimo</label>
+            <div class="mood" role="group" aria-label="Estado de ánimo">
+              <input type="radio" name="mood" id="m1" value="1" required><label for="m1">😞 1</label>
+              <input type="radio" name="mood" id="m2" value="2"><label for="m2">🙁 2</label>
+              <input type="radio" name="mood" id="m3" value="3"><label for="m3">😐 3</label>
+              <input type="radio" name="mood" id="m4" value="4"><label for="m4">🙂 4</label>
+              <input type="radio" name="mood" id="m5" value="5"><label for="m5">😄 5</label>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="intensity">Intensidad de la emoción: <span id="intensityVal" class="urge">5</span>/10</label>
+              <input type="range" id="intensity" min="0" max="10" value="5">
+            </div>
+            <div>
+              <label for="urge">Impulso de compra: <span id="urgeVal" class="urge">5</span>/10</label>
+              <input type="range" id="urge" min="0" max="10" value="5">
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="trigger">Detonante (¿qué pasó?)</label>
+              <input id="trigger" placeholder="Ej: discusión, redes sociales, cansancio…" />
+            </div>
+            <div>
+              <label for="strategy">Estrategia saludable usada</label>
+              <select id="strategy">
+                <option value="">Selecciona…</option>
+                <option>Respiración 4-7-8</option><option>Salí a caminar</option><option>Tomé agua/té</option>
+                <option>Diario de gratitud</option><option>Yoga/estiramientos</option><option>Meditación guiada</option>
+                <option>Llamé a alguien</option><option>Bloqueé app de compras</option><option>Otro</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="notes">Notas / pensamientos</label>
+              <textarea id="notes" placeholder="Escribe libremente…"></textarea>
+            </div>
+            <div>
+              <label for="tags">Etiquetas (separadas por coma)</label>
+              <input id="tags" placeholder="ej: noche, trabajo, solos, gatillo" />
+              <div class="hint">Tip: usa palabras cortas para encontrar patrones.</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="purchased">¿Hubo compra impulsiva?</label>
+              <select id="purchased">
+                <option value="no">No</option>
+                <option value="sí">Sí</option>
+              </select>
+            </div>
+            <div>
+              <label for="amount">Monto (si compraste)</label>
+              <input id="amount" type="number" min="0" step="0.01" placeholder="0.00" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="primary">Guardar entrada</button>
+            <button type="button" id="clearBtn" class="ghost">Limpiar formulario</button>
+            <button type="button" id="demoBtn" class="ghost">Cargar demo</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Estadísticas -->
+      <section class="card" aria-labelledby="statsTitle">
+        <h2 id="statsTitle">Estadísticas</h2>
+        <div class="stats">
+          <div class="stat">
+            <div class="muted">Promedio estado de ánimo</div>
+            <div class="big" id="avgMood">–</div>
+          </div>
+          <div class="stat">
+            <div class="muted">Promedio impulso</div>
+            <div class="big" id="avgUrge">–</div>
+          </div>
+          <div class="stat">
+            <div class="muted">Racha sin compra impulsiva</div>
+            <div class="big" id="streak">0 días</div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div>
+          <label for="chart">Impulso últimos 14 días</label>
+          <canvas id="chart" height="220" aria-label="Gráfico de impulso"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- Filtros -->
+    <section class="card" aria-labelledby="filtersTitle" style="margin-top:16px">
+      <h2 id="filtersTitle">Filtrar y buscar</h2>
+      <div class="filters">
+        <div><label for="fText">Texto/etiquetas</label><input id="fText" placeholder="buscar…" /></div>
+        <div><label for="fEmotion">Emoción</label>
+          <select id="fEmotion"><option value="">Todas</option>
+            <option>Ansiedad</option><option>Estrés</option><option>Tristeza</option>
+            <option>Aburrimiento</option><option>Enojo</option><option>Alegría</option>
+            <option>Culpa</option><option>Soledad</option><option>Frustración</option>
+          </select>
+        </div>
+        <div><label for="fFrom">Desde</label><input type="date" id="fFrom"></div>
+        <div><label for="fTo">Hasta</label><input type="date" id="fTo"></div>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button class="ghost" id="applyFilters">Aplicar filtros</button>
+        <button class="ghost" id="clearFilters">Limpiar filtros</button>
+        <span class="hint" id="countHint">0 resultados</span>
+        <div style="flex:1"></div>
+        <button class="ghost" id="exportBtn">Exportar JSON</button>
+        <label class="ghost" style="display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #2a3157">
+          Importar JSON <input type="file" id="importFile" accept="application/json" class="sr-only">
+        </label>
+        <button class="ghost" id="printBtn">Imprimir</button>
+        <button class="danger" id="wipeBtn" title="Borrar todo">Borrar todo</button>
+      </div>
+    </section>
+
+    <!-- Lista -->
+    <section class="card" aria-labelledby="listTitle" style="margin-top:16px">
+      <h2 id="listTitle">Entradas</h2>
+      <div id="list" class="list"></div>
+    </section>
+
+    <footer class="hint" style="text-align:center;margin:18px 0">
+      Hecho con cariño para <strong>RePiensa</strong>. Tus datos no se envían a ningún servidor.
+    </footer>
+  </div>
+
+<script>
+(function(){
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => Array.from(document.querySelectorAll(sel));
+  const KEY = 'rep_diario_v1';
+
+  const form = $('#entryForm');
+  const date = $('#date');
+  const emotion = $('#emotion');
+  const intensity = $('#intensity');
+  const intensityVal = $('#intensityVal');
+  const urge = $('#urge');
+  const urgeVal = $('#urgeVal');
+  const trigger = $('#trigger');
+  const strategy = $('#strategy');
+  const notes = $('#notes');
+  const tags = $('#tags');
+  const purchased = $('#purchased');
+  const amount = $('#amount');
+
+  const list = $('#list');
+  const avgMood = $('#avgMood');
+  const avgUrge = $('#avgUrge');
+  const streak = $('#streak');
+  const chart = $('#chart');
+
+  const fText = $('#fText'), fEmotion = $('#fEmotion'), fFrom = $('#fFrom'), fTo = $('#fTo');
+  const countHint = $('#countHint');
+
+  const applyFiltersBtn = $('#applyFilters');
+  const clearFiltersBtn = $('#clearFilters');
+  const clearBtn = $('#clearBtn');
+  const demoBtn = $('#demoBtn');
+  const exportBtn = $('#exportBtn');
+  const importFile = $('#importFile');
+  const printBtn = $('#printBtn');
+  const wipeBtn = $('#wipeBtn');
+
+  // Init date to now (local)
+  const nowLocal = () => {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0,16);
+  };
+  date.value = nowLocal();
+
+  intensity.addEventListener('input', ()=> intensityVal.textContent = intensity.value);
+  urge.addEventListener('input', ()=> urgeVal.textContent = urge.value);
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){ console.warn(e); return []; }
+  }
+  function save(arr){
+    localStorage.setItem(KEY, JSON.stringify(arr));
+    render();
+  }
+
+  function getMood(){
+    const m = document.querySelector('input[name="mood"]:checked');
+    return m ? Number(m.value) : null;
+  }
+
+  function toEntry(){
+    return {
+      id: crypto.randomUUID(),
+      dt: new Date(date.value).toISOString(),
+      emotion: emotion.value,
+      mood: getMood(),
+      intensity: Number(intensity.value),
+      urge: Number(urge.value),
+      trigger: (trigger.value||'').trim(),
+      strategy: strategy.value,
+      notes: (notes.value||'').trim(),
+      tags: (tags.value||'').split(',').map(t=>t.trim()).filter(Boolean),
+      purchased: purchased.value === 'sí',
+      amount: Number(amount.value||0)
+    };
+  }
+
+  function validate(entry){
+    if(!entry.dt || !entry.emotion || !entry.mood) return false;
+    if(entry.purchased && entry.amount < 0) return false;
+    return true;
+  }
+
+  form.addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const entry = toEntry();
+    if(!validate(entry)) { alert('Completa fecha, emoción y estado de ánimo.'); return; }
+    const data = load();
+    data.push(entry);
+    save(data);
+    form.reset();
+    intensity.value = 5; intensityVal.textContent = '5';
+    urge.value = 5; urgeVal.textContent = '5';
+    date.value = nowLocal();
+  });
+
+  clearBtn.addEventListener('click', ()=> { form.reset(); intensity.value=5; intensityVal.textContent='5'; urge.value=5; urgeVal.textContent='5'; date.value = nowLocal(); });
+
+  demoBtn.addEventListener('click', ()=>{
+    const base = new Date(); base.setHours(9,0,0,0);
+    const emotions = ['Ansiedad','Estrés','Aburrimiento','Tristeza','Alegría','Culpa','Soledad','Frustración'];
+    const strategies = ['Respiración 4-7-8','Salí a caminar','Música','Llamé a alguien','Bloqueé app','Meditación','Diario de gratitud','Agua/té'];
+    const rnd = (a,b)=> Math.floor(Math.random()*(b-a+1))+a;
+    const days = 18;
+    const arr = load();
+    for(let i=0;i<days;i++){
+      const d = new Date(base); d.setDate(d.getDate()-i);
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      arr.push({
+        id: crypto.randomUUID(),
+        dt: new Date(d).toISOString(),
+        emotion: emotions[rnd(0,emotions.length-1)],
+        mood: rnd(2,5),
+        intensity: rnd(2,9),
+        urge: rnd(1,9),
+        trigger: ['redes','trabajo','tarea','soledad','cansancio'][rnd(0,4)],
+        strategy: strategies[rnd(0,strategies.length-1)],
+        notes: 'Entrada demo',
+        tags: ['noche','trabajo','familia','finanzas','café'].slice(0,rnd(0,3)),
+        purchased: Math.random()<0.25,
+        amount: Math.random()<0.25 ? Number((Math.random()*30+5).toFixed(2)) : 0
+      });
+    }
+    save(arr);
+    alert('Se cargaron entradas de ejemplo.');
+  });
+
+  exportBtn.addEventListener('click', ()=>{
+    const data = load();
+    const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'rep-diario.json'; a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importFile.addEventListener('change', (e)=>{
+    const file = e.target.files?.[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const imported = JSON.parse(reader.result);
+        if(!Array.isArray(imported)) throw new Error('Formato inválido');
+        const current = load();
+        // evita duplicados por id
+        const ids = new Set(current.map(x=>x.id));
+        const merged = current.concat(imported.filter(x=>!ids.has(x.id)));
+        save(merged);
+        alert('Importado con éxito.');
+      }catch(err){ alert('No se pudo importar: '+err.message); }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  printBtn.addEventListener('click', ()=> window.print());
+
+  wipeBtn.addEventListener('click', ()=>{
+    if(confirm('¿Borrar todas las entradas? Esta acción no se puede deshacer.')){
+      localStorage.removeItem(KEY);
+      render();
+    }
+  });
+
+  applyFiltersBtn.addEventListener('click', render);
+  clearFiltersBtn.addEventListener('click', ()=>{
+    fText.value=''; fEmotion.value=''; fFrom.value=''; fTo.value='';
+    render();
+  });
+
+  function fmtDate(iso){
+    const d = new Date(iso);
+    return d.toLocaleString(undefined,{year:'numeric',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  }
+
+  function moodEmoji(v){ return ['','😞','🙁','😐','🙂','😄'][v] || '–'; }
+
+  function render(){
+    const data = load().sort((a,b)=> new Date(b.dt)-new Date(a.dt));
+    const filtered = applyFilters(data);
+    countHint.textContent = `${filtered.length} resultado${filtered.length===1?'':'s'}`;
+    renderList(filtered);
+    renderStats(filtered.length? filtered : data); // stats sobre filtro, y si no hay, sobre todo
+    renderChart(data);
+  }
+
+  function applyFilters(data){
+    let out = data;
+    const q = (fText.value||'').trim().toLowerCase();
+    const emo = fEmotion.value;
+    const from = fFrom.value ? new Date(fFrom.value) : null;
+    const to = fTo.value ? new Date(fTo.value + 'T23:59:59') : null;
+
+    if(q){
+      out = out.filter(x=>{
+        const hay = [x.trigger,x.notes,(x.tags||[]).join(' '),x.strategy,x.emotion].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+    }
+    if(emo){ out = out.filter(x=>x.emotion===emo); }
+    if(from){ out = out.filter(x=> new Date(x.dt) >= from); }
+    if(to){ out = out.filter(x=> new Date(x.dt) <= to); }
+    return out;
+  }
+
+  function renderList(arr){
+    list.innerHTML = '';
+    if(!arr.length){
+      list.innerHTML = `<div class="hint">No hay entradas. Registra la primera aquí arriba ✨</div>`;
+      return;
+    }
+    arr.forEach(e=>{
+      const div = document.createElement('div');
+      div.className = 'item';
+      const spent = e.purchased ? `<span class="spent yes">Compra impulsiva: Sí · $${(e.amount||0).toFixed(2)}</span>`
+                                : `<span class="spent no">Sin compra impulsiva</span>`;
+      div.innerHTML = `
+        <div class="meta">
+          <span class="tag">${fmtDate(e.dt)}</span>
+          <span class="tag">Emoción: <strong>${e.emotion}</strong></span>
+          <span class="tag">Ánimo: ${moodEmoji(e.mood)} ${e.mood}</span>
+          <span class="tag">Intensidad: ${e.intensity}/10</span>
+          <span class="tag">Impulso: <strong>${e.urge}/10</strong></span>
+          <span class="tag">${spent}</span>
+        </div>
+        ${e.trigger? `<div><span class="muted">Detonante:</span> ${escapeHtml(e.trigger)}</div>`:''}
+        ${e.strategy? `<div><span class="muted">Estrategia:</span> ${escapeHtml(e.strategy)}</div>`:''}
+        ${e.notes? `<div><span class="muted">Notas:</span> ${escapeHtml(e.notes)}</div>`:''}
+        ${(e.tags&&e.tags.length) ? `<div class="chips">${e.tags.map(t=>`<span class="chip">#${escapeHtml(t)}</span>`).join('')}</div>`:''}
+        <div class="tools">
+          <button class="ghost" data-act="edit" data-id="${e.id}">Editar</button>
+          <button class="ghost" data-act="duplicate" data-id="${e.id}">Duplicar</button>
+          <button class="danger" data-act="delete" data-id="${e.id}">Eliminar</button>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+
+    list.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click', (ev)=>{
+        const id = ev.target.dataset.id;
+        const act = ev.target.dataset.act;
+        const data = load();
+        const idx = data.findIndex(x=>x.id===id);
+        if(idx<0) return;
+        if(act==='delete'){
+          if(confirm('¿Eliminar esta entrada?')){
+            data.splice(idx,1); save(data);
+          }
+        }else if(act==='duplicate'){
+          const copy = {...data[idx], id: crypto.randomUUID(), dt:new Date().toISOString()};
+          data.unshift(copy); save(data);
+        }else if(act==='edit'){
+          loadToForm(data[idx]);
+          // eliminar original para que al guardar sea una nueva versión
+          data.splice(idx,1); save(data);
+          window.scrollTo({top:0,behavior:'smooth'});
+        }
+      });
+    });
+  }
+
+  function loadToForm(e){
+    const d = new Date(e.dt);
+    d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+    date.value = d.toISOString().slice(0,16);
+    emotion.value = e.emotion;
+    $$('input[name="mood"]').forEach(r=> r.checked = Number(r.value)===Number(e.mood));
+    intensity.value = e.intensity; intensityVal.textContent = e.intensity;
+    urge.value = e.urge; urgeVal.textContent = e.urge;
+    trigger.value = e.trigger||'';
+    strategy.value = e.strategy||'';
+    notes.value = e.notes||'';
+    tags.value = (e.tags||[]).join(', ');
+    purchased.value = e.purchased ? 'sí' : 'no';
+    amount.value = e.amount||0;
+  }
+
+  function avg(arr, key){
+    if(!arr.length) return 0;
+    return arr.reduce((s,x)=> s+(Number(x[key])||0),0)/arr.length;
+  }
+
+  function calcStreak(arr){
+    // racha de días consecutivos sin compra impulsiva (incluyendo hoy si aplica)
+    const days = new Set(arr.filter(x=>!x.purchased).map(x=> new Date(x.dt).toDateString()));
+    let c=0;
+    const today = new Date(); today.setHours(0,0,0,0);
+    for(let i=0;i<3650;i++){
+      const d = new Date(today); d.setDate(today.getDate()-i);
+      if(days.has(d.toDateString())) c++;
+      else break;
+    }
+    return c;
+  }
+
+  function renderStats(arr){
+    const aMood = avg(arr,'mood');
+    const aUrge = avg(arr,'urge');
+    avgMood.textContent = arr.length ? aMood.toFixed(1) : '–';
+    avgUrge.textContent = arr.length ? aUrge.toFixed(1) : '–';
+    const s = calcStreak(load());
+    streak.textContent = `${s} día${s===1?'':'s'}`;
+  }
+
+  function renderChart(data){
+    const ctx = chart.getContext('2d');
+    const W = chart.width = chart.clientWidth * devicePixelRatio;
+    const H = chart.height = chart.clientHeight * devicePixelRatio;
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+    ctx.clearRect(0,0,chart.clientWidth,chart.clientHeight);
+
+    // últimos 14 días
+    const map = new Map();
+    const today = new Date(); for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(today.getDate()-i); d.setHours(0,0,0,0); map.set(d.toDateString(),[]); }
+    data.forEach(e=>{
+      const d = new Date(e.dt); d.setHours(0,0,0,0);
+      const key = d.toDateString();
+      if(map.has(key)) map.get(key).push(Number(e.urge)||0);
+    });
+    const xs=[], ys=[];
+    map.forEach((vals, key)=>{
+      xs.push(key);
+      ys.push(vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0);
+    });
+
+    // ejes
+    const pad = 28;
+    const w = chart.clientWidth - pad*2;
+    const h = chart.clientHeight - pad*2;
+    ctx.strokeStyle = '#2a3157'; ctx.lineWidth = 1;
+    // grid horizontal 0..10
+    for(let i=0;i<=10;i+=2){
+      const y = pad + h - (i/10)*h;
+      ctx.beginPath(); ctx.moveTo(pad,y); ctx.lineTo(pad+w,y); ctx.stroke();
+      ctx.fillStyle = '#8b90a7'; ctx.font='11px system-ui'; ctx.fillText(i.toString(),6,y+4);
+    }
+
+    // línea
+    ctx.lineWidth = 2; ctx.strokeStyle = '#ff6aa0';
+    ctx.beginPath();
+    ys.forEach((v,i)=>{
+      const x = pad + (i/(ys.length-1))*w;
+      const y = pad + h - (v/10)*h;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    // puntos
+    ctx.fillStyle = '#ffd1e1';
+    ys.forEach((v,i)=>{
+      const x = pad + (i/(ys.length-1))*w;
+      const y = pad + h - (v/10)*h;
+      ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+    });
+
+    // etiquetas X simples (cada 3 días)
+    ctx.fillStyle='#8b90a7'; ctx.font='11px system-ui';
+    for(let i=0;i<xs.length;i+=3){
+      const label = new Date(xs[i]).toLocaleDateString(undefined,{month:'short',day:'2-digit'});
+      const x = pad + (i/(ys.length-1))*w;
+      ctx.fillText(label, x-14, chart.clientHeight-6);
+    }
+  }
+
+  function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+  // First render
+  render();
+
+  // Re-render on resize for crisp canvas
+  window.addEventListener('resize', ()=> renderChart(load()));
+
+})();
+</script>
+</body>
+</html>
